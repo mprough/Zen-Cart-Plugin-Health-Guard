@@ -1,11 +1,11 @@
 # Zen Cart Plugin Health Guard
 
-**Download the install ZIP:** [PluginHealthGuard-v1.0.5-zen-repository.zip](https://raw.githubusercontent.com/mprough/Zen-Cart-Plugin-Health-Guard/main/dist/PluginHealthGuard-v1.0.5-zen-repository.zip). Extract it on your computer and follow the installation instructions below.
+**Download the install ZIP:** [PluginHealthGuard-v1.0.6-zen-repository.zip](https://raw.githubusercontent.com/mprough/Zen-Cart-Plugin-Health-Guard/main/dist/PluginHealthGuard-v1.0.6-zen-repository.zip). Extract it on your computer and follow the installation instructions below.
 
 
 Zen Cart Plugin Health Guard gives shop owners a read-only health report for encapsulated plugins and the PHP environment that runs them. It inventories Plugin Manager packages, identifies retained versions and risky files, checks permissions and symbolic links, and reports OPcache and realpath-cache settings without adding work to storefront requests.
 
-The current production release is version 1.0.5.
+The current production release is version 1.0.6.
 
 ## Features
 
@@ -80,10 +80,10 @@ Copyright 2026 Melanie Prough, PRO-Webs, Inc. Released under GPL-2.0-only. Free 
 
 ## Zen Cart repository upload
 
-The current release is 1.0.5. Its manifest uses plugin ID 2457, matching the official plugin listing. Upload the production ZIP, which contains only v1.0.5 and one manifest, rather than GitHub's source ZIP containing release history. Do not substitute a forum release ID for the plugin ID.
+The current release is 1.0.6. Its manifest uses plugin ID 2457, matching the official plugin listing. Upload the production ZIP, which contains only v1.0.6 and one manifest, rather than GitHub's source ZIP containing release history. Do not substitute a forum release ID for the plugin ID.
 
 Plugin page: https://www.zen-cart.com/plugins/plugin-health-guard
 
 Maintainers can regenerate this single-version ZIP with `python3 tests/build-release.py`. The builder rejects a wrong plugin ID or version and excludes previous runtime versions.
 
-[Download the current Zen Cart repository ZIP](dist/PluginHealthGuard-v1.0.5-zen-repository.zip).
+[Download the current Zen Cart repository ZIP](dist/PluginHealthGuard-v1.0.6-zen-repository.zip).
