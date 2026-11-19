@@ -1,5 +1,9 @@
 # Change history
 
+## 1.0.6, 2026-11-19
+
+- Scan version directories for manifests and skip unrelated subdirectories. Continue reporting missing manifests in version directories.
+
 ## 1.0.5, 2026-11-01
 
 - Extended support to Zen Cart 1.5.8 through 3.0.0 and PHP 7.4 through 8.5.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../files/zc_plugins/PluginHealthGuard/v1.0.5/admin/includes/classes/PluginHealthGuardScanner.php';
+require __DIR__ . '/../files/zc_plugins/PluginHealthGuard/v1.0.6/admin/includes/classes/PluginHealthGuardScanner.php';
 
 $fixture = sys_get_temp_dir() . '/phg-test-' . bin2hex(random_bytes(6));
 mkdir($fixture . '/GoodPlugin/v1.0.0/catalog/includes/classes', 0777, true);
@@ -19,9 +19,16 @@ file_put_contents(
 file_put_contents($fixture . '/GoodPlugin/v0.9.0/manifest.php', "<?php return ['pluginVersion' => 'v0.9.0'];");
 file_put_contents($fixture . '/GoodPlugin/v0.9.0/debug.log', 'test');
 
+mkdir($fixture . '/GoodPlugin/docs');
+mkdir($fixture . '/GoodPlugin/v2.0.0');
+
 $scanner = new PluginHealthGuardScanner($fixture, ['GoodPlugin' => ['version' => 'v1.0.0', 'status' => 1]]);
 $report = $scanner->scan();
 $titles = array_column($report['findings'], 'title');
+$missingManifests = array_values(array_filter($report['findings'], static fn(array $finding): bool => $finding['title'] === 'Manifest missing'));
+assert(count($missingManifests) === 1);
+assert($missingManifests[0]['version'] === 'v2.0.0');
+assert($missingManifests[0]['severity'] === 'critical');
 
 assert(in_array('Multiple versions retained', $titles, true));
 assert(in_array('Sensitive file type in package', $titles, true));
