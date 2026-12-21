@@ -7,7 +7,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY = 'PluginHealthGuard'
-VERSION = '1.0.6'
+VERSION = '1.0.7'
 PLUGIN_ID = 2457
 PLUGIN = ROOT / 'files' / 'zc_plugins' / KEY / ('v' + VERSION)
 manifest = (PLUGIN / 'manifest.php').read_text()
@@ -19,7 +19,7 @@ installer = (PLUGIN / 'Installer' / 'ScriptedInstaller.php').read_text()
 if "public string $version = '" + VERSION + "'" not in installer:
     raise SystemExit('Installer version mismatch')
 
-target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dist' / (KEY + '-v' + VERSION + '-zen-repository.zip')
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dist' / (KEY + '-v' + VERSION + '.zip')
 target.parent.mkdir(parents=True, exist_ok=True)
 paths = list(PLUGIN.rglob('*')) + list((ROOT / 'docs').rglob('*'))
 paths += [ROOT / n for n in ['README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE.md', 'SECURITY.md']]

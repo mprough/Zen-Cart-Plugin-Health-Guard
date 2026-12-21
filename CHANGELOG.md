@@ -1,5 +1,10 @@
 # Change history
 
+## 1.0.7, 2026-12-21
+
+- List Zen Cart 2.1.1 and 2.2.3 explicitly in the manifest and update the installer version.
+- Add regression tests for local scans with missing, zero and positive plugin IDs. Scanner behavior is unchanged.
+
 ## 1.0.6, 2026-11-19
 
 - Scan version directories for manifests and skip unrelated subdirectories. Continue reporting missing manifests in version directories.
