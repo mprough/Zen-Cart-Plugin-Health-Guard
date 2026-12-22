@@ -1,28 +1,8 @@
 # Change history
 
-## 1.0.7, 2026-12-21
+## 1.0.8 - 2026-12-22
 
-- List Zen Cart 2.1.1 and 2.2.3 explicitly in the manifest and update the installer version.
-- Add regression tests for local scans with missing, zero and positive plugin IDs. Scanner behavior is unchanged.
-
-## 1.0.6, 2026-11-19
-
-- Scan version directories for manifests and skip unrelated subdirectories. Continue reporting missing manifests in version directories.
-
-## 1.0.5, 2026-11-01
-
-- Extended support to Zen Cart 1.5.8 through 3.0.0 and PHP 7.4 through 8.5.
-- Replaced PHP 8.0-only syntax and functions that stopped the report from loading on PHP 7.4.
-- Fixed the JSON download button, which reloaded the page instead of exporting.
-- Fixed a fatal error on non-English admins of Zen Cart 1.5.8 and 2.0.x.
-- Stopped false world-writable findings on Windows servers.
-- Added installed plugins whose whole folder is gone to the report, and showed disabled plugins as disabled.
-- Reported symbolic links at the plugin and version directory levels, not only inside a version.
-- Reported manifests with a PHP syntax error. Read double-quoted manifests correctly and ignored comments.
-- Recognized spaced `IS_ADMIN_FLAG` guards, guards after long file headers, and endpoints that build the `application_top.php` path. Text inside comments no longer counts as a guard.
-- Made the Tools-menu repair work on every release, and let a translated menu label override the English one.
-- Removed the absolute server path from the JSON report.
-- Added the `IS_ADMIN_FLAG` guard before the admin page's first include, and removed the hard-coded version from its class path.
+Rebuilt the report from version 1.0.4. The inventory includes disabled plugins and missing installation folders. The scanner skips linked directories and reads PHP tokens without running the files.
 
 ## 1.0.4, 2026-10-21
 

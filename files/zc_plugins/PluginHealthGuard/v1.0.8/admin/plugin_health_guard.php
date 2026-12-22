@@ -2,27 +2,26 @@
 
 declare(strict_types=1);
 
+if (!defined('IS_ADMIN_FLAG')) { exit; }
+require 'includes/application_top.php';
+
 if (!defined('IS_ADMIN_FLAG') || IS_ADMIN_FLAG !== true) {
     die('Illegal Access');
 }
 
-require 'includes/application_top.php';
-
-// Zen Cart before 2.1 has no English fallback for a plugin's language file.
-foreach (require __DIR__ . '/includes/languages/english/lang.plugin_health_guard.php' as $pluginHealthGuardKey => $pluginHealthGuardText) {
-    if (!defined($pluginHealthGuardKey)) {
-        define($pluginHealthGuardKey, $pluginHealthGuardText);
+$english = require __DIR__ . '/includes/languages/english/lang.plugin_health_guard.php';
+foreach ($english as $label => $fallback) {
+    if (!defined($label)) {
+        define($label, $fallback);
     }
 }
-unset($pluginHealthGuardKey, $pluginHealthGuardText);
-
 require_once __DIR__ . '/includes/classes/PluginHealthGuardScanner.php';
 
 $pluginHealthGuardInstalledPlugins = [];
 if (defined('TABLE_PLUGIN_CONTROL')) {
-    $pluginHealthGuardRows = $db->Execute('SELECT unique_key, version, status FROM ' . TABLE_PLUGIN_CONTROL);
+    $pluginHealthGuardRows = $db->Execute('SELECT unique_key, version, status FROM ' . TABLE_PLUGIN_CONTROL . ' WHERE status IN (1, 2)');
     foreach ($pluginHealthGuardRows as $pluginHealthGuardRow) {
-        if (in_array((int)($pluginHealthGuardRow['status'] ?? 0), [1, 2], true)) {
+        if (isset($pluginHealthGuardRow['unique_key'])) {
             $pluginHealthGuardInstalledPlugins[(string)$pluginHealthGuardRow['unique_key']] = $pluginHealthGuardRow;
         }
     }
@@ -31,7 +30,7 @@ if (defined('TABLE_PLUGIN_CONTROL')) {
 $scanner = new PluginHealthGuardScanner(DIR_FS_CATALOG . 'zc_plugins', $pluginHealthGuardInstalledPlugins);
 $report = $scanner->scan();
 
-if (($_GET['action'] ?? '') === 'export') {
+if (($_GET['phg_format'] ?? '') === 'json') {
     header('Content-Type: application/json; charset=utf-8');
     header('Content-Disposition: attachment; filename="plugin-health-guard-' . gmdate('Ymd-His') . '.json"');
     header('Cache-Control: no-store, max-age=0');
@@ -70,8 +69,8 @@ $severityLabels = ['critical' => 'Critical', 'warning' => 'Review', 'info' => 'I
     <h1><?php echo phg_h(HEADING_TITLE); ?></h1>
     <p><?php echo phg_h(TEXT_PAGE_INTRO); ?></p>
     <p>
-        <a class="btn btn-primary" href="<?php echo zen_href_link(FILENAME_PLUGIN_HEALTH_GUARD); ?>"><?php echo phg_h(TEXT_RUN_AGAIN); ?></a>
-        <a class="btn btn-default" href="<?php echo zen_href_link(FILENAME_PLUGIN_HEALTH_GUARD, 'action=export'); ?>"><?php echo phg_h(TEXT_EXPORT_JSON); ?></a>
+        <a class="btn btn-primary" href="<?php echo phg_h(zen_href_link(FILENAME_PLUGIN_HEALTH_GUARD)); ?>"><?php echo phg_h(TEXT_RUN_AGAIN); ?></a>
+        <a class="btn btn-default" href="<?php echo phg_h(html_entity_decode(zen_href_link(FILENAME_PLUGIN_HEALTH_GUARD, 'phg_format=json'), ENT_QUOTES, CHARSET)); ?>"><?php echo phg_h(TEXT_EXPORT_JSON); ?></a>
     </p>
 
     <div class="phg-summary">
@@ -114,11 +113,10 @@ $severityLabels = ['critical' => 'Critical', 'warning' => 'Review', 'info' => 'I
             <?php foreach ($report['plugins'] as $plugin) {
                 $files = array_sum(array_column($plugin['versions'], 'files'));
                 $bytes = array_sum(array_column($plugin['versions'], 'bytes'));
-                $state = $plugin['status'] === 2 ? 'Disabled: ' : 'Active: ';
                 ?>
                 <tr>
                     <td class="phg-path"><?php echo phg_h($plugin['key']); ?></td>
-                    <td><?php echo $plugin['installed_version'] !== null ? $state . phg_h($plugin['installed_version']) : 'Not active'; ?></td>
+                    <td><?php echo $plugin['installed_version'] !== null ? ($plugin['status'] === 2 ? 'Disabled: ' : 'Active: ') . phg_h($plugin['installed_version']) : 'Not active'; ?></td>
                     <td><?php echo phg_h(implode(', ', array_column($plugin['versions'], 'version'))); ?></td>
                     <td><?php echo (int)$files; ?></td>
                     <td><?php echo phg_h(number_format($bytes / 1024, 1)); ?> KB</td>

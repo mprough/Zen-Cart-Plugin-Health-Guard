@@ -5,7 +5,6 @@ declare(strict_types=1);
 final class PluginHealthGuardScanner
 {
     private const SENSITIVE_EXTENSIONS = ['bak', 'conf', 'env', 'ini', 'log', 'old', 'orig', 'sql', 'sqlite', 'swp'];
-    private const SOURCE_READ_BYTES = 32768;
     private string $root;
     private array $installed;
 
@@ -25,12 +24,15 @@ final class PluginHealthGuardScanner
             $findings[] = $this->finding('critical', 'Plugin directory unavailable', 'The zc_plugins directory is missing or unreadable.');
         } else {
             $keys = $this->directories($this->root);
-            foreach ($keys as $key) {
-                $plugin = $this->scanPlugin($key);
-                $plugins[] = $plugin;
-                array_push($findings, ...$plugin['findings']);
-            }
-            foreach (array_diff(array_map('strval', array_keys($this->installed)), $keys) as $key) {
+            foreach (array_unique(array_merge($keys, array_keys($this->installed))) as $id) {
+                $key = (string)$id;
+                if (!in_array($key, $keys, true)) {
+                    $row = $this->installed[$key];
+                    $missing = $this->finding('critical', 'Installed folder missing', $key, $key);
+                    $plugins[] = ['key' => $key, 'status' => (int)$row['status'], 'installed_version' => $row['version'], 'versions' => [], 'findings' => [$missing]];
+                    $findings[] = $missing;
+                    continue;
+                }
                 $plugin = $this->scanPlugin($key);
                 $plugins[] = $plugin;
                 array_push($findings, ...$plugin['findings']);
@@ -63,15 +65,11 @@ final class PluginHealthGuardScanner
     private function scanPlugin(string $key): array
     {
         $path = $this->root . DIRECTORY_SEPARATOR . $key;
-        $versions = $this->directories($path);
+        $versions = is_link($path) ? [] : $this->directories($path);
         usort($versions, static fn(string $a, string $b): int => version_compare(ltrim($b, 'vV'), ltrim($a, 'vV')));
         $findings = [];
         $installed = $this->installed[$key] ?? null;
-        $disabled = (int)($installed['status'] ?? 0) === 2;
 
-        if (is_link($path)) {
-            $findings[] = $this->finding('critical', 'Symbolic link found', $key . ' is a symbolic link.', $key);
-        }
         if (count($versions) > 1) {
             $findings[] = $this->finding(
                 'warning',
@@ -80,12 +78,18 @@ final class PluginHealthGuardScanner
                 $key
             );
         }
-        if ($versions === [] && is_dir($path)) {
+        if (is_link($path)) {
+            $findings[] = $this->finding('critical', 'Linked plugin folder', 'Skipped ' . $key, $key);
+        } elseif ($versions === []) {
             $findings[] = $this->finding('warning', 'No version directory', $key . ' contains no version directories.', $key);
         }
 
         $versionReports = [];
         foreach ($versions as $version) {
+            if (is_link($path . '/' . $version)) {
+                $findings[] = $this->finding('critical', 'Linked version folder', 'Skipped ' . $version, $key, $version);
+                continue;
+            }
             $versionReport = $this->scanVersion($key, $version);
             $versionReports[] = $versionReport;
             array_push($findings, ...$versionReport['findings']);
@@ -96,12 +100,7 @@ final class PluginHealthGuardScanner
         } elseif (!in_array((string)($installed['version'] ?? ''), $versions, true)
             && !in_array('v' . ltrim((string)($installed['version'] ?? ''), 'vV'), $versions, true)
         ) {
-            $findings[] = $this->finding(
-                $disabled ? 'warning' : 'critical',
-                $disabled ? 'Disabled version missing' : 'Active version missing',
-                $key . ' is recorded as version ' . (string)($installed['version'] ?? 'unknown') . ', but that directory was not found.',
-                $key
-            );
+            $findings[] = $this->finding('critical', 'Active version missing', $key . ' is recorded as version ' . (string)($installed['version'] ?? 'unknown') . ', but that directory was not found.', $key);
         }
 
         return [
@@ -123,19 +122,27 @@ final class PluginHealthGuardScanner
         $staticCount = 0;
         $bytes = 0;
 
-        if (is_link($base)) {
-            $findings[] = $this->finding('critical', 'Symbolic link found', $key . '/' . $version . ' is a symbolic link.', $key, $version);
-        }
-        if (!is_file($manifest)) {
+        if (is_link($manifest) || !is_file($manifest) || !is_readable($manifest)) {
             $findings[] = $this->finding('critical', 'Manifest missing', $key . '/' . $version . ' has no manifest.php.', $key, $version);
         } else {
-            $source = (string)file_get_contents($manifest);
-            if (!$this->parses($source)) {
-                $findings[] = $this->finding('critical', 'Manifest syntax error', $key . '/' . $version . ' has a manifest.php that PHP cannot parse.', $key, $version);
-            } elseif (!preg_match("/['\"]pluginVersion['\"]\\s*=>\\s*['\"]v?([^'\"]+)['\"]/", $this->withoutComments($source), $match)) {
-                $findings[] = $this->finding('warning', 'Manifest version unreadable', $key . '/' . $version . ' does not declare pluginVersion in the expected form.', $key, $version);
-            } elseif (version_compare(ltrim($version, 'vV'), ltrim($match[1], 'vV'), '!=')) {
-                $findings[] = $this->finding('critical', 'Manifest version mismatch', $key . '/' . $version . ' declares v' . $match[1] . '.', $key, $version);
+            $source = (string)@file_get_contents($manifest);
+            try {
+                $tokens = $this->codeTokens($source, true);
+            } catch (ParseError $error) {
+                $tokens = [];
+                $findings[] = $this->finding('critical', 'Invalid manifest syntax', 'Check manifest.php.', $key, $version);
+            }
+            $declared = '';
+            foreach ($tokens as $i => $token) {
+                if (trim($token, "'\"") === 'pluginVersion' && ($tokens[$i+1] ?? '') === '=>') {
+                    $declared = trim($tokens[$i+2] ?? '', "'\"");
+                    break;
+                }
+            }
+            if ($declared === '') {
+                $findings[] = $this->finding('warning', 'Manifest version unreadable', 'Check pluginVersion.', $key, $version);
+            } elseif (version_compare(ltrim($version, 'vV'), ltrim($declared, 'vV'), '!=')) {
+                $findings[] = $this->finding('critical', 'Manifest version mismatch', $key . '/' . $version . ' declares ' . $declared . '.', $key, $version);
             }
         }
 
@@ -151,7 +158,7 @@ final class PluginHealthGuardScanner
                     continue;
                 }
                 if ($item->isDir()) {
-                    if ($this->isWorldWritable($item->getPerms())) {
+                    if (PHP_OS_FAMILY !== 'Windows' && ($item->getPerms() & 0002) !== 0) {
                         $findings[] = $this->finding('warning', 'World-writable directory', $key . '/' . $version . '/' . $relative . ' is world writable.', $key, $version, $relative);
                     }
                     continue;
@@ -161,11 +168,11 @@ final class PluginHealthGuardScanner
                 $extension = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
                 if ($extension === 'php') {
                     ++$phpCount;
-                    if ($this->isWorldWritable($item->getPerms())) {
+                    if (PHP_OS_FAMILY !== 'Windows' && ($item->getPerms() & 0002) !== 0) {
                         $findings[] = $this->finding('critical', 'World-writable PHP file', $key . '/' . $version . '/' . $relative . ' is world writable.', $key, $version, $relative);
                     }
                     if ($this->needsGuardCheck($relative)) {
-                        $head = (string)file_get_contents($item->getPathname(), false, null, 0, self::SOURCE_READ_BYTES);
+                        $head = (string)file_get_contents($item->getPathname(), false, null, 0, 65536);
                         if (!$this->hasDirectAccessProtection($head)) {
                             $findings[] = $this->finding('warning', 'PHP direct-access guard not detected', $key . '/' . $version . '/' . $relative . ' should be reviewed for direct web access.', $key, $version, $relative);
                         }
@@ -178,7 +185,7 @@ final class PluginHealthGuardScanner
                 }
             }
         } catch (UnexpectedValueException $exception) {
-            $findings[] = $this->finding('critical', 'Version directory unreadable', $key . '/' . $version . ' could not be read completely.', $key, $version);
+            $findings[] = $this->finding('critical', 'Version directory unreadable', 'Cannot read this version.', $key, $version);
         }
 
         return [
@@ -242,7 +249,7 @@ final class PluginHealthGuardScanner
             return [];
         }
         foreach ($items as $item) {
-            if ($item !== '.' && $item !== '..' && $item !== '' && $item[0] !== '.' && is_dir($path . DIRECTORY_SEPARATOR . $item)) {
+            if ($item !== '.' && $item !== '..' && $item !== '' && $item[0] !== '.' && (is_link($path . DIRECTORY_SEPARATOR . $item) || is_dir($path . DIRECTORY_SEPARATOR . $item))) {
                 $directories[] = $item;
             }
         }
@@ -253,62 +260,44 @@ final class PluginHealthGuardScanner
     private function needsGuardCheck(string $relative): bool
     {
         $relative = strtolower(str_replace('\\', '/', $relative));
-        if (
-            strpos($relative, 'installer/') === 0
-            || strpos($relative, '/vendor/') !== false
-            || strpos($relative, '/includes/languages/') !== false
-        ) {
-            return false;
+        return strpos($relative, 'catalog/') === 0
+            && !preg_match('~/(vendor|includes/(languages|templates))/~', $relative);
+    }
+
+    private function codeTokens(string $php, bool $parse): array
+    {
+        $result = [];
+        foreach (token_get_all($php, $parse ? TOKEN_PARSE : 0) as $part) {
+            if (is_array($part)) {
+                if (in_array($part[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                    continue;
+                }
+                $part = $part[1];
+            }
+            $result[] = $part;
         }
-        return strpos($relative, 'catalog/') === 0 && strpos($relative, '/includes/templates/') === false;
+        return $result;
     }
 
     private function hasDirectAccessProtection(string $head): bool
     {
-        $code = $this->withoutComments($head);
-        if (preg_match("/\\bdefined\\s*\\(\\s*['\"]IS_ADMIN_FLAG['\"]\\s*\\)/i", $code) === 1) {
-            return true;
-        }
-
-        return preg_match(
-            "/\\b(?:include|include_once|require|require_once)\\b[^;]*includes\\/application_top\\.php['\"]/i",
-            $code
-        ) === 1;
-    }
-
-    // Windows reports 0666 or 0777 for every file, so the world-write bit means nothing there.
-    private function isWorldWritable(int $permissions, string $separator = DIRECTORY_SEPARATOR): bool
-    {
-        return $separator === '/' && ($permissions & 0002) !== 0;
-    }
-
-    private function parses(string $source): bool
-    {
-        if (!function_exists('token_get_all')) {
-            return true;
-        }
-        try {
-            token_get_all($source, TOKEN_PARSE);
-        } catch (ParseError $exception) {
-            return false;
-        }
-        return true;
-    }
-
-    private function withoutComments(string $source): string
-    {
-        if (!function_exists('token_get_all')) {
-            return $source;
-        }
-        $code = '';
-        foreach (@token_get_all($source) as $token) {
-            if (!is_array($token)) {
-                $code .= $token;
-            } elseif ($token[0] !== T_COMMENT && $token[0] !== T_DOC_COMMENT) {
-                $code .= $token[1];
+        $parts = $this->codeTokens($head, false);
+        $loading = false;
+        foreach ($parts as $i => $part) {
+            $word = strtolower($part);
+            if ($word === 'defined' && ($parts[$i+1] ?? '') === '('
+                && trim($parts[$i+2] ?? '', "'\"") === 'IS_ADMIN_FLAG') {
+                return true;
+            }
+            if (in_array($word, ['include', 'require', 'include_once', 'require_once'], true)) {
+                $loading = true;
+            } elseif ($part === ';') {
+                $loading = false;
+            } elseif ($loading && basename(trim($part, "'\"")) === 'application_top.php') {
+                return true;
             }
         }
-        return $code;
+        return false;
     }
 
     private function iniBytes(string $value): int
@@ -318,16 +307,8 @@ final class PluginHealthGuardScanner
             return 0;
         }
         $number = (float)$value;
-        switch (strtolower(substr($value, -1))) {
-            case 'g':
-                return (int)($number * 1024 * 1024 * 1024);
-            case 'm':
-                return (int)($number * 1024 * 1024);
-            case 'k':
-                return (int)($number * 1024);
-            default:
-                return (int)$number;
-        }
+        $units = ['k' => 1, 'm' => 2, 'g' => 3];
+        return (int)($number * (1024 ** ($units[strtolower(substr($value, -1))] ?? 0)));
     }
 
     private function finding(string $severity, string $title, string $detail, ?string $plugin = null, ?string $version = null, ?string $file = null): array
