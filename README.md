@@ -1,10 +1,10 @@
 # Zen Cart Plugin Health Guard
 
-[Download PluginHealthGuard-v1.0.8.zip](https://github.com/mprough/Zen-Cart-Plugin-Health-Guard/raw/refs/heads/main/dist/PluginHealthGuard-v1.0.8.zip)
+[Download PluginHealthGuard-v1.0.9.zip](https://github.com/mprough/Zen-Cart-Plugin-Health-Guard/raw/refs/heads/main/dist/PluginHealthGuard-v1.0.9.zip)
 
 Zen Cart Plugin Health Guard gives shop owners a read-only health report for encapsulated plugins and the PHP environment that runs them. It inventories Plugin Manager packages, identifies retained versions and risky files, checks permissions and symbolic links, and reports OPcache and realpath-cache settings without adding work to storefront requests.
 
-Version 1.0.8
+Version 1.0.9
 
 ## Features
 
@@ -22,7 +22,7 @@ See the [complete feature list](docs/FEATURES.md) and [findings reference](docs/
 ## Compatibility
 
 - Zen Cart 1.5.8, 2.0.x (including 2.0.2), 2.1.x and 2.2.x. Zen Cart 2.3 and 3.0 are development targets.
-- PHP with tokenizer, 7.4 through 8.5, within the PHP versions supported by the installed Zen Cart release
+- PHP with tokenizer, 7.4 through 8.6, within the PHP versions supported by the installed Zen Cart release
 
 ## Installation
 
@@ -50,7 +50,7 @@ Upload the new `files` contents into the store root, then select **Upgrade** for
 
 ## Uninstall
 
-Use **Modules > Plugin Manager** to uninstall the plugin. Uninstall removes only its admin-page registration and installed-version marker. Delete `zc_plugins/PluginHealthGuard` afterward if the files are no longer wanted.
+Use **Modules > Plugin Manager** to uninstall the plugin. Uninstall removes the menu entry, associated profile permissions and installed version marker. Delete `zc_plugins/PluginHealthGuard` afterward if the files are no longer wanted.
 
 ## Database changes
 
@@ -78,7 +78,7 @@ Copyright 2026 Melanie Prough, PRO-Webs, Inc. Released under GPL-2.0-only. Free 
 
 ## Zen Cart repository upload
 
-The current release is 1.0.8. Its manifest uses plugin ID 2457, matching the official plugin listing. Upload the production ZIP, which contains only v1.0.8 and one manifest, rather than GitHub's source ZIP containing release history. Do not substitute a forum release ID for the plugin ID.
+The current release is 1.0.9. Its manifest uses plugin ID 2457, matching the official plugin listing. Upload the production ZIP, which contains only v1.0.9 and one manifest, rather than GitHub's source ZIP containing release history. Do not substitute a forum release ID for the plugin ID.
 
 Plugin page: https://www.zen-cart.com/plugins/plugin-health-guard
 

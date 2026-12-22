@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-version_root="$root/files/zc_plugins/PluginHealthGuard/v1.0.8"
+version_root="$root/files/zc_plugins/PluginHealthGuard/v1.0.9"
 
 test -f "$version_root/manifest.php"
 test -f "$version_root/Installer/ScriptedInstaller.php"
@@ -15,9 +15,9 @@ test -f "$root/NOTICE.md"
 find "$root/files" -type f -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
 php -d zend.assertions=1 -d assert.exception=1 "$root/tests/scanner-test.php"
 
-grep -Fq "'pluginVersion' => 'v1.0.8'" "$version_root/manifest.php"
-grep -Fq "public string \$version = '1.0.8'" "$version_root/Installer/ScriptedInstaller.php"
-grep -Fq "'PLUGIN_HEALTH_GUARD_VERSION', '1.0.8'" "$version_root/Installer/ScriptedInstaller.php"
+grep -Fq "'pluginVersion' => 'v1.0.9'" "$version_root/manifest.php"
+grep -Fq "public string \$version = '1.0.9'" "$version_root/Installer/ScriptedInstaller.php"
+grep -Fq "'PLUGIN_HEALTH_GUARD_VERSION', '1.0.9'" "$version_root/Installer/ScriptedInstaller.php"
 grep -Fq "zen_page_key_exists('pluginHealthGuard')" "$version_root/Installer/ScriptedInstaller.php"
 grep -Fq "zen_page_key_exists('pluginHealthGuard')" "$version_root/admin/includes/functions/extra_functions/plugin_health_guard_menu.php"
 grep -Fq "FILENAME_PLUGIN_HEALTH_GUARD" "$version_root/admin/includes/extra_datafiles/plugin_health_guard.php"
@@ -28,5 +28,6 @@ fi
 
 echo "Package checks passed"
 
-php -r 'define("IS_ADMIN_FLAG", true); $m = require $argv[1]; if ($m["pluginId"] !== 2457 || $m["pluginVersion"] !== "v1.0.8") { fwrite(STDERR, "Manifest ID or version mismatch\n"); exit(1); }' "$version_root/manifest.php"
+php -r 'define("IS_ADMIN_FLAG", true); $m = require $argv[1]; if ($m["pluginId"] !== 2457 || $m["pluginVersion"] !== "v1.0.9") { fwrite(STDERR, "Manifest ID or version mismatch\n"); exit(1); }' "$version_root/manifest.php"
 php -d zend.assertions=1 -d assert.exception=1 "$root/tests/inventory.php"
+php "$root/tests/lifecycle.php"

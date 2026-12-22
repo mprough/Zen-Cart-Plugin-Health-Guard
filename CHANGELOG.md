@@ -1,5 +1,9 @@
 # Change history
 
+## 1.0.9 - 2026-12-22
+
+Clear profile permissions on uninstall and remove leftover assignments on a fresh install. Preserve assigned profiles during upgrades. Restore a missing Tools menu entry during admin startup.
+
 ## 1.0.8 - 2026-12-22
 
 Rebuilt the report from version 1.0.4. The inventory includes disabled plugins and missing installation folders. The scanner skips linked directories and reads PHP tokens without running the files.
