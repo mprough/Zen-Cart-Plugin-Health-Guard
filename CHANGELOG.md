@@ -1,5 +1,12 @@
 # Change history
 
+## 1.1.0 - 2026-12-23
+
+- Keep HTML reports and JSON exports running when PHP rejects a manifest or catalog file. Identify the affected plugin, version and file.
+- Keep legacy cast deprecations from scanned code out of the store log on PHP 8.5 and 8.6.
+- Recognize declaration-only files with namespaces, imports and strict types. Check for executable code after declarations even when strings contain braces.
+- Use 1.1.0 so stores comparing versions as text can see this update from earlier 1.0.x releases.
+
 ## 1.0.10 - 2026-12-23
 
 - Limit supported versions to Zen Cart 2.1.x and 2.2.x with PHP 8.

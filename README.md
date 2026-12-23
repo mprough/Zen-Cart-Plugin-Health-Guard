@@ -4,7 +4,7 @@
 
 Zen Cart Plugin Health Guard gives shop owners a read-only health report for encapsulated plugins and the PHP environment that runs them. It inventories Plugin Manager packages, identifies retained versions and risky files, checks permissions and symbolic links, and reports OPcache and realpath-cache settings without adding work to storefront requests.
 
-Version 1.0.10
+Version 1.1.0
 
 ## Features
 
@@ -68,6 +68,8 @@ The installer adds one configuration row named `PLUGIN_HEALTH_GUARD_VERSION` and
 
 ## Support and security
 
+For general questions, visit [Plugin Health Guard support thread 207587](https://www.zen-cart.com/threads/207587).
+
 Report bugs or security concerns through the [PRO-Webs helpdesk](https://prowebsinc.zohodesk.com/portal/en/newticket). Installation, configuration, customization, server administration, and interpretation for third-party plugins are not included.
 
 For reporting guidance, see [SECURITY.md](SECURITY.md).
@@ -81,7 +83,7 @@ Copyright 2026 Melanie Prough, PRO-Webs, Inc. Released under GPL-2.0-only. Free 
 
 ## Zen Cart repository upload
 
-The current release is 1.0.10. Its manifest uses plugin ID 2457, matching the official plugin listing. Upload the production ZIP, which contains only v1.0.10 and one manifest, rather than GitHub's source ZIP containing release history. Do not substitute a forum release ID for the plugin ID.
+The current release is 1.1.0. Its manifest uses plugin ID 2457, matching the official plugin listing. Upload the production ZIP, which contains only v1.1.0 and one manifest, rather than GitHub's source ZIP containing release history. Do not substitute a forum release ID for the plugin ID.
 
 Plugin page: https://www.zen-cart.com/plugins/plugin-health-guard
 

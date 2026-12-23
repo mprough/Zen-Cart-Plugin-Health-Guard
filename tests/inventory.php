@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/../files/zc_plugins/PluginHealthGuard/v1.0.10/admin/includes/classes/PluginHealthGuardScanner.php';
+require __DIR__ . '/../files/zc_plugins/PluginHealthGuard/v1.1.0/admin/includes/classes/PluginHealthGuardScanner.php';
 $dir = sys_get_temp_dir() . '/inventory-' . bin2hex(random_bytes(9));
 $target = $dir . '/Demo/v1';
 mkdir($target . '/catalog', 0700, true);

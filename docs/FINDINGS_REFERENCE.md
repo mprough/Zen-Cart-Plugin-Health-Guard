@@ -50,6 +50,12 @@ A version supplied by a constant or expression cannot be verified without execut
 
 More than one version directory exists for a plugin. Keep a rollback version only until the replacement is tested, then remove obsolete directories. The scanner checks every retained version, not only the active one.
 
+### Invalid catalog PHP
+
+PHP rejected a complete catalog file during the guard check. The report gives the plugin, version and file path. Check that file with the store's PHP version and ask its author for a corrected copy. The scan continues without running the file.
+
+Files larger than 64 KiB receive a guard check on the first 64 KiB only. A partial sample cannot establish syntax validity or qualify for the declaration-only exemption. Legacy cast deprecations during parsing are kept out of the store log.
+
 ### PHP direct-access guard not detected
 
 An internal catalog PHP file does not contain a recognized `IS_ADMIN_FLAG` guard and does not explicitly bootstrap Zen Cart through `includes/application_top.php`. Complete files containing only recognized named declarations are skipped. Review the file's purpose before changing it. A public endpoint can be intentional, while an internal class, observer, data file, function file, or page loader usually needs the standard guard.

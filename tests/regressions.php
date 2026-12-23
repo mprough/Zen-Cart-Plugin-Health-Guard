@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
 }
 define('IS_ADMIN_FLAG', true);
 class base {}
-$includes = __DIR__ . '/../files/zc_plugins/PluginHealthGuard/v1.0.10/admin/includes';
+$includes = __DIR__ . '/../files/zc_plugins/PluginHealthGuard/v1.1.0/admin/includes';
 require $includes . '/classes/PluginHealthGuardScanner.php';
 require $includes . '/functions/extra_functions/plugin_health_guard_menu.php';
 function verify(bool $ok, string $case): void
@@ -43,7 +43,32 @@ try {
     }
     file_put_contents("$root/Manifest/custom/manifest.php", "<?php return ['pluginVersion'=>'custom'];");
     $catalog = "$root/Good/v1.0/catalog";
+    foreach (['Repeated' => 'class Broken { public public function example() {} }', 'Legacy' => 'function convert($v) { return (integer)$v; }'] as $key => $code) {
+        mkdir("$root/$key/v1.0", 0755, true);
+        file_put_contents("$root/$key/v1.0/manifest.php", "<?php $code return ['pluginVersion'=>'v1.0'];");
+    }
     $cases = [
+        'bad0' => 'class Broken0 { public public function example() {} }',
+        'bad1' => 'class Broken1 { public private function example() {} }',
+        'bad2' => 'class Broken2 { abstract abstract function example() {} }',
+        'bad3' => 'class Broken3 { static static function example() {} }',
+        'bad4' => 'class Broken4 { final abstract function example() {} }',
+        'bad5' => 'final abstract class Broken5 {}',
+        'bad6' => 'class Bad {',
+        'guardedbad' => 'defined(\'IS_ADMIN_FLAG\') || exit; class Broken {public public function f(){}}',
+        'oldcast' => 'function convert($v) { return (integer)$v; }',
+        'literal' => 'function txt($v){ return "{$v}{"; } echo 1;',
+        'nested' => 'namespace Shop; use Foo\\{Bar, Baz}; final class Safe { function f($x){ return "{$x}{"; } }',
+        'top' => 'declare(strict_types=1); namespace Shop; use Foo\\Bar; echo 3;',
+        'namespaced' => 'declare(strict_types=1); namespace Example; use Foo\\Bar; final class Only {}',
+        'bracket' => 'namespace Shop { use Foo\\Bar; class Test {} }',
+        'after' => 'namespace Shop { class Test {} echo 4; }',
+        'inline' => 'class Test {} ?>Content',
+        'closure' => '(function(){echo 5;})();',
+        'anonymous' => 'new class {};',
+        'later' => 'echo 4;',
+        'plaincast' => 'echo (integer) 9;',
+        'safe' => 'if (!defined("IS_ADMIN_FLAG")) exit; echo (integer)1;',
         'qualified' => "if (!\\defined('IS_ADMIN_FLAG')) exit;",
         'plain' => "if (!defined('IS_ADMIN_FLAG')) exit;",
         'endpoint' => "require DIR_FS_CATALOG . 'includes/application_top.php';",
@@ -74,9 +99,14 @@ try {
     restore_error_handler();
     $titles = [];
     $guards = [];
+    $invalid = [];
     foreach ($report['findings'] as $finding) {
         if (!isset($finding['plugin'])) {
             continue;
+        }
+        if ($finding['title'] === 'Invalid catalog PHP') {
+            verify($finding['severity'] === 'critical' && $finding['plugin'] === 'Good', 'Invalid catalog attribution');
+            $invalid[] = $finding['file'];
         }
         $key = $finding['plugin'];
         verify(strpos($finding['detail'], $key) !== false, 'Missing name ' . $key);
@@ -85,8 +115,14 @@ try {
             $guards[] = basename($finding['file'], '.php');
         }
     }
+    sort($invalid);
+    $expected = array_map(static fn($i) => "catalog/bad$i.php", range(0, 6));
+    $expected[] = 'catalog/guardedbad.php';
+    verify($invalid === $expected, 'Broken catalog files ' . implode(',', $invalid));
+    verify($titles['Repeated']['Invalid manifest syntax'] === 'critical', 'Repeated modifier in manifest');
+    verify(!isset($titles['Legacy']['Invalid manifest syntax']), 'Legacy manifest cast');
     sort($guards);
-    verify($guards === ['comment', 'large', 'mixed', 'partial'], 'Guard checks ' . implode(',', $guards));
+    verify($guards === ['after', 'anonymous', 'closure', 'comment', 'inline', 'large', 'later', 'literal', 'mixed', 'partial', 'plaincast', 'top'], 'Guard checks ' . implode(',', $guards));
     verify(!isset($titles['Good']['Manifest missing']), 'Unrelated directories');
     verify(!isset($titles['Only']['Manifest missing']) && isset($titles['Only']['No version directory']), 'Only docs');
     verify(!isset($titles['Manifest']['No version directory']), 'Custom version with manifest');
