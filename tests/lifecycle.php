@@ -21,7 +21,7 @@ namespace {
         ++$GLOBALS['writes'];
     }
     function verify($ok, $name) { if (!$ok) { throw new RuntimeException($name); } }
-    $root = dirname(__DIR__) . '/files/zc_plugins/PluginHealthGuard/v1.0.9';
+    $root = dirname(__DIR__) . '/files/zc_plugins/PluginHealthGuard/v1.0.10';
     require $root . '/Installer/ScriptedInstaller.php';
     require $root . '/admin/includes/classes/observers/auto.plugin_health_guard.php';
     $installer = new ScriptedInstaller();
@@ -33,7 +33,7 @@ namespace {
     $_SESSION['admin_id'] = 1;
     new zcObserverPluginHealthGuard();
     verify(!$pages, 'no repair without installation marker');
-    define('PLUGIN_HEALTH_GUARD_VERSION', '1.0.9');
+    define('PLUGIN_HEALTH_GUARD_VERSION', '1.0.10');
     new zcObserverPluginHealthGuard();
     new zcObserverPluginHealthGuard();
     verify($writes === 2 && $pages['pluginHealthGuard'] === 'tools', 'repair once');

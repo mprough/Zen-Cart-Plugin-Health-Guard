@@ -1,10 +1,10 @@
 # Zen Cart Plugin Health Guard
 
-[Download PluginHealthGuard-v1.0.9.zip](https://github.com/mprough/Zen-Cart-Plugin-Health-Guard/raw/refs/heads/main/dist/PluginHealthGuard-v1.0.9.zip)
+[Download from the Zen Cart Plugins Library](https://www.zen-cart.com/plugins/plugin-health-guard) | [Support thread 207587](https://www.zen-cart.com/threads/207587)
 
 Zen Cart Plugin Health Guard gives shop owners a read-only health report for encapsulated plugins and the PHP environment that runs them. It inventories Plugin Manager packages, identifies retained versions and risky files, checks permissions and symbolic links, and reports OPcache and realpath-cache settings without adding work to storefront requests.
 
-Version 1.0.9
+Version 1.0.10
 
 ## Features
 
@@ -21,8 +21,11 @@ See the [complete feature list](docs/FEATURES.md) and [findings reference](docs/
 
 ## Compatibility
 
-- Zen Cart 1.5.8, 2.0.x (including 2.0.2), 2.1.x and 2.2.x. Zen Cart 2.3 and 3.0 are development targets.
-- PHP with tokenizer, 7.4 through 8.6, within the PHP versions supported by the installed Zen Cart release
+- Zen Cart 2.1.0 and 2.1.1 with PHP 8.0 through 8.3.
+- Zen Cart 2.2.0, 2.2.1 and 2.2.2 with PHP 8.2 through 8.5.
+- Zen Cart 2.2.3 with PHP 8.2 through 8.6.
+
+The PHP tokenizer extension is required.
 
 ## Installation
 
@@ -78,7 +81,7 @@ Copyright 2026 Melanie Prough, PRO-Webs, Inc. Released under GPL-2.0-only. Free 
 
 ## Zen Cart repository upload
 
-The current release is 1.0.9. Its manifest uses plugin ID 2457, matching the official plugin listing. Upload the production ZIP, which contains only v1.0.9 and one manifest, rather than GitHub's source ZIP containing release history. Do not substitute a forum release ID for the plugin ID.
+The current release is 1.0.10. Its manifest uses plugin ID 2457, matching the official plugin listing. Upload the production ZIP, which contains only v1.0.10 and one manifest, rather than GitHub's source ZIP containing release history. Do not substitute a forum release ID for the plugin ID.
 
 Plugin page: https://www.zen-cart.com/plugins/plugin-health-guard
 
