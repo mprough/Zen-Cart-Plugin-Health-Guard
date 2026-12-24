@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
 }
 define('IS_ADMIN_FLAG', true);
 class base {}
-$includes = __DIR__ . '/../files/zc_plugins/PluginHealthGuard/v1.1.0/admin/includes';
+$includes = __DIR__ . '/../files/zc_plugins/PluginHealthGuard/v1.1.1/admin/includes';
 require $includes . '/classes/PluginHealthGuardScanner.php';
 require $includes . '/functions/extra_functions/plugin_health_guard_menu.php';
 function verify(bool $ok, string $case): void
@@ -48,6 +48,12 @@ try {
         file_put_contents("$root/$key/v1.0/manifest.php", "<?php $code return ['pluginVersion'=>'v1.0'];");
     }
     $cases = [
+        'closeimport' => 'use Foo\Bar ?><?php echo 1; class C {}',
+        'closenamespace' => 'namespace Foo ?><?php echo 1; class C {}',
+        'importonly' => 'use Foo\Bar ?><?php class C {}',
+        'octal' => 'function f(){return "\400";}',
+        'encoding' => 'declare(encoding="UTF-8"); defined("IS_ADMIN_FLAG") || exit;',
+        'samplewarning' => 'defined("IS_ADMIN_FLAG") || exit; echo "\400"; //' . str_repeat('x', 70000),
         'bad0' => 'class Broken0 { public public function example() {} }',
         'bad1' => 'class Broken1 { public private function example() {} }',
         'bad2' => 'class Broken2 { abstract abstract function example() {} }',
@@ -79,6 +85,12 @@ try {
         'large' => '/*' . str_repeat('a', 70000) . '*/ echo 1;',
         'partial' => 'class Example { /*' . str_repeat('a', 70000) . '*/ } echo 1;',
     ];
+    foreach ([65535, 65536, 65537] as $size) {
+        foreach (['octal' => 'echo "\400";', 'encoding' => 'declare(encoding="UTF-8");'] as $type => $code) {
+            $source = "<?php " . $code . ' defined("IS_ADMIN_FLAG") || exit; //';
+            file_put_contents("$catalog/$type$size.php", str_pad($source, $size, 'x'));
+        }
+    }
     foreach ($cases as $name => $body) {
         file_put_contents("$catalog/$name.php", "<?php " . $body);
     }
@@ -95,8 +107,27 @@ try {
         }
         return false;
     });
+    // Compile warnings bypass set_error_handler. Inspect the actual PHP log.
+    $log = "$root/scan.log";
+    ini_set('log_errors', '1');
+    ini_set('error_log', $log);
+    error_reporting(E_ALL);
+    error_log('logging probe');
+    verify(is_file($log) && filesize($log) > 0, 'Logging unavailable');
+    unlink($log);
+    $levelBeforeScan = error_reporting();
     $report = (new PluginHealthGuardScanner($root, $installed))->scan();
+    verify(error_reporting() === $levelBeforeScan, 'Changed PHP error level');
+    try {
+        trigger_error('handler probe', E_USER_WARNING);
+        verify(false, 'Error handler was not restored');
+    } catch (RuntimeException $e) {
+        verify($e->getMessage() === 'handler probe', 'Changed PHP error handler');
+    }
     restore_error_handler();
+    ini_restore('error_log');
+    clearstatcache();
+    verify(!is_file($log), 'Unexpected scan log ' . (is_file($log) ? file_get_contents($log) : ''));
     $titles = [];
     $guards = [];
     $invalid = [];
@@ -122,7 +153,7 @@ try {
     verify($titles['Repeated']['Invalid manifest syntax'] === 'critical', 'Repeated modifier in manifest');
     verify(!isset($titles['Legacy']['Invalid manifest syntax']), 'Legacy manifest cast');
     sort($guards);
-    verify($guards === ['after', 'anonymous', 'closure', 'comment', 'inline', 'large', 'later', 'literal', 'mixed', 'partial', 'plaincast', 'top'], 'Guard checks ' . implode(',', $guards));
+    verify($guards === ['after', 'anonymous', 'closeimport', 'closenamespace', 'closure', 'comment', 'inline', 'large', 'later', 'literal', 'mixed', 'partial', 'plaincast', 'top'], 'Guard checks ' . implode(',', $guards));
     verify(!isset($titles['Good']['Manifest missing']), 'Unrelated directories');
     verify(!isset($titles['Only']['Manifest missing']) && isset($titles['Only']['No version directory']), 'Only docs');
     verify(!isset($titles['Manifest']['No version directory']), 'Custom version with manifest');

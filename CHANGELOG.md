@@ -1,5 +1,10 @@
 # Change history
 
+## 1.1.1 - 2026-12-24
+
+- Keep compile warnings from scanned PHP out of store logs during full and partial scans. Invalid PHP still appears in the report.
+- Check executable code after a PHP closing tag terminates a namespace or import.
+
 ## 1.1.0 - 2026-12-23
 
 - Keep HTML reports and JSON exports running when PHP rejects a manifest or catalog file. Identify the affected plugin, version and file.
